@@ -1,0 +1,387 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bouncing Ball Physics</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+            font-family: 'Arial', sans-serif;
+        }
+
+        #canvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 70%, #90EE90 70%, #7CCD7C 100%);
+            cursor: pointer;
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+            .control-group label {
+                display: block;
+                margin-bottom: 5px;
+                font-weight: bold;
+                color: #333;
+                font-size: 14px;
+            }
+
+            .control-group input[type="range"] {
+                width: 200px;
+            }
+
+            .control-group span {
+                display: inline-block;
+                width: 50px;
+                text-align: right;
+                margin-left: 10px;
+                color: #666;
+            }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+            transition: background 0.3s;
+        }
+
+            button:hover {
+                background: #45a049;
+            }
+
+            button:active {
+                transform: scale(0.98);
+            }
+
+        .info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            font-size: 14px;
+            color: #333;
+        }
+
+            .info div {
+                margin-bottom: 5px;
+            }
+        .back-to-main {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 9999;
+            padding: 10px 14px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            color: rgba(15, 23, 42, 0.92);
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(15, 23, 42, 0.18);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+        }
+
+            .back-to-main:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 14px 30px rgba(0,0,0,0.14);
+            }
+
+    </style>
+</head>
+<body>
+    <a class="back-to-main" href="../index.html">← Back to Main</a>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Gravity: <span id="gravityValue">0.5</span></label>
+            <input type="range" id="gravity" min="0.1" max="2" step="0.1" value="0.5">
+        </div>
+        <div class="control-group">
+            <label>Bounce: <span id="bounceValue">0.8</span></label>
+            <input type="range" id="bounce" min="0.3" max="0.95" step="0.05" value="0.8">
+        </div>
+        <div class="control-group">
+            <label>Friction: <span id="frictionValue">0.99</span></label>
+            <input type="range" id="friction" min="0.9" max="1" step="0.01" value="0.99">
+        </div>
+        <button id="reset">Reset Ball</button>
+        <button id="addBall">Add Ball</button>
+    </div>
+
+    <div class="info">
+        <div><strong>Click</strong> to drop a ball</div>
+        <div><strong>Drag</strong> to throw a ball</div>
+        <div id="ballCount">Balls: 1</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const floorHeight = canvas.height * 0.3;
+        const floorY = canvas.height - floorHeight;
+
+        let gravity = 0.5;
+        let bounceFactor = 0.8;
+        let friction = 0.99;
+
+        class Ball {
+            constructor(x, y, vx = 0, vy = 0) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.radius = 20;
+                this.color = this.randomColor();
+                this.isDragging = false;
+                this.trail = [];
+            }
+
+            randomColor() {
+                const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE'];
+                return colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            update() {
+                if (!this.isDragging) {
+                    this.vy += gravity;
+                    this.vx *= friction;
+
+                    this.x += this.vx;
+                    this.y += this.vy;
+
+                    // Floor collision
+                    if (this.y + this.radius > floorY) {
+                        this.y = floorY - this.radius;
+                        this.vy *= -bounceFactor;
+
+                        if (Math.abs(this.vy) < 0.5) {
+                            this.vy = 0;
+                        }
+                    }
+
+                    // Wall collisions
+                    if (this.x - this.radius < 0) {
+                        this.x = this.radius;
+                        this.vx *= -bounceFactor;
+                    } else if (this.x + this.radius > canvas.width) {
+                        this.x = canvas.width - this.radius;
+                        this.vx *= -bounceFactor;
+                    }
+
+                    // Ceiling collision
+                    if (this.y - this.radius < 0) {
+                        this.y = this.radius;
+                        this.vy *= -bounceFactor;
+                    }
+
+                    // Add to trail
+                    this.trail.push({ x: this.x, y: this.y });
+                    if (this.trail.length > 15) {
+                        this.trail.shift();
+                    }
+                }
+            }
+
+            draw() {
+                // Draw trail
+                for (let i = 0; i < this.trail.length; i++) {
+                    const alpha = i / this.trail.length * 0.3;
+                    ctx.fillStyle = this.color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+                    ctx.beginPath();
+                    ctx.arc(this.trail[i].x, this.trail[i].y, this.radius * (0.5 + i / this.trail.length * 0.5), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Draw shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.beginPath();
+                const shadowY = floorY + 10;
+                const shadowScale = 1 - (this.y / floorY) * 0.5;
+                ctx.ellipse(this.x, shadowY, this.radius * shadowScale, this.radius * 0.3 * shadowScale, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw ball with gradient
+                const gradient = ctx.createRadialGradient(
+                    this.x - this.radius * 0.3,
+                    this.y - this.radius * 0.3,
+                    0,
+                    this.x,
+                    this.y,
+                    this.radius
+                );
+                gradient.addColorStop(0, 'white');
+                gradient.addColorStop(0.3, this.color);
+                gradient.addColorStop(1, this.darkenColor(this.color));
+
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw highlight
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                ctx.beginPath();
+                ctx.arc(this.x - this.radius * 0.3, this.y - this.radius * 0.3, this.radius * 0.3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            darkenColor(color) {
+                const hex = color.replace('#', '');
+                const r = Math.max(0, parseInt(hex.substr(0, 2), 16) - 50);
+                const g = Math.max(0, parseInt(hex.substr(2, 2), 16) - 50);
+                const b = Math.max(0, parseInt(hex.substr(4, 2), 16) - 50);
+                return `rgb(${r}, ${g}, ${b})`;
+            }
+
+            contains(x, y) {
+                const dx = x - this.x;
+                const dy = y - this.y;
+                return dx * dx + dy * dy <= this.radius * this.radius;
+            }
+        }
+
+        let balls = [new Ball(canvas.width / 2, 100)];
+        let dragBall = null;
+        let dragStart = { x: 0, y: 0 };
+
+        function drawFloor() {
+            // Grass
+            ctx.fillStyle = '#7CCD7C';
+            ctx.fillRect(0, floorY, canvas.width, floorHeight);
+
+            // Grass details
+            ctx.strokeStyle = '#6BB66B';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < canvas.width; i += 10) {
+                ctx.beginPath();
+                ctx.moveTo(i, floorY);
+                ctx.lineTo(i + 2, floorY - 8);
+                ctx.stroke();
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawFloor();
+
+            balls.forEach(ball => {
+                ball.update();
+                ball.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            dragBall = balls.find(ball => ball.contains(x, y));
+
+            if (dragBall) {
+                dragBall.isDragging = true;
+                dragStart = { x, y };
+            } else {
+                balls.push(new Ball(x, y));
+                updateBallCount();
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (dragBall && dragBall.isDragging) {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                dragBall.x = x;
+                dragBall.y = y;
+            }
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            if (dragBall && dragBall.isDragging) {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                dragBall.vx = (x - dragStart.x) * 0.3;
+                dragBall.vy = (y - dragStart.y) * 0.3;
+                dragBall.isDragging = false;
+                dragBall = null;
+            }
+        });
+
+        document.getElementById('gravity').addEventListener('input', (e) => {
+            gravity = parseFloat(e.target.value);
+            document.getElementById('gravityValue').textContent = gravity.toFixed(1);
+        });
+
+        document.getElementById('bounce').addEventListener('input', (e) => {
+            bounceFactor = parseFloat(e.target.value);
+            document.getElementById('bounceValue').textContent = bounceFactor.toFixed(2);
+        });
+
+        document.getElementById('friction').addEventListener('input', (e) => {
+            friction = parseFloat(e.target.value);
+            document.getElementById('frictionValue').textContent = friction.toFixed(2);
+        });
+
+        document.getElementById('reset').addEventListener('click', () => {
+            balls = [new Ball(canvas.width / 2, 100)];
+            updateBallCount();
+        });
+
+        document.getElementById('addBall').addEventListener('click', () => {
+            balls.push(new Ball(Math.random() * canvas.width, 50));
+            updateBallCount();
+        });
+
+        function updateBallCount() {
+            document.getElementById('ballCount').textContent = `Balls: ${balls.length}`;
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        animate();
+    </script>
+</body>
+</html>

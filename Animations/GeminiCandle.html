@@ -1,0 +1,179 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realistic Flickering Candle</title>
+    <style>
+        :root {
+            --flame-color: #ff9d00;
+            --flame-light: #fcd10d;
+            --glow-color: rgba(255, 140, 0, 0.2);
+        }
+
+        body {
+            background: #050505;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            /* Transition for the room's ambient light */
+            transition: background 0.1s ease-in-out;
+        }
+
+        .candle-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* The Candle Body */
+        .candle {
+            width: 50px;
+            height: 140px;
+            background: linear-gradient(to right, #d1d1d1, #ffffff, #d1d1d1);
+            border-radius: 6px / 12px;
+            box-shadow: inset 0 10px 20px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 2;
+        }
+
+            /* The Melted Top */
+            .candle::before {
+                content: '';
+                position: absolute;
+                top: -5px;
+                width: 100%;
+                height: 10px;
+                background: #fff;
+                border-radius: 50%;
+                box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+            }
+
+        .wick {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3px;
+            height: 15px;
+            background: #222;
+            border-radius: 2px;
+        }
+
+        /* The Flame */
+        .flame {
+            position: absolute;
+            bottom: 150px;
+            left: 50%;
+            width: 18px;
+            height: 45px;
+            background: var(--flame-color);
+            border-radius: 50% 50% 20% 20%;
+            filter: blur(1px);
+            box-shadow: 0 0 20px var(--flame-color), 0 0 50px var(--flame-color), 0 0 80px var(--flame-color);
+            transform-origin: center bottom;
+            transition: all 0.08s ease-in-out;
+            z-index: 3;
+        }
+
+        .flame-inner {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 20px;
+            background: var(--flame-light);
+            border-radius: 50%;
+            opacity: 0.8;
+        }
+
+        /* Floor Shadow/Reflection */
+        .shadow {
+            position: absolute;
+            bottom: -15px;
+            width: 100px;
+            height: 30px;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.8) 0%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(4px);
+            z-index: 1;
+        }
+        .back-to-main {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 9999;
+            padding: 10px 14px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            color: rgba(15, 23, 42, 0.92);
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(15, 23, 42, 0.18);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+        }
+
+            .back-to-main:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 14px 30px rgba(0,0,0,0.14);
+            }
+
+    </style>
+</head>
+<body>
+    <a class="back-to-main" href="../index.html">← Back to Main</a>
+
+    <div class="candle-container">
+        <div class="shadow" id="shadow"></div>
+        <div class="candle">
+            <div class="wick"></div>
+            <div class="flame" id="flame">
+                <div class="flame-inner"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const flame = document.getElementById('flame');
+        const body = document.body;
+        const shadow = document.getElementById('shadow');
+
+        function updateFlicker() {
+            // 1. Randomize Transformation
+            const scaleX = 0.85 + Math.random() * 0.3; // Width variation
+            const scaleY = 0.8 + Math.random() * 0.5;  // Height variation
+            const skew = (Math.random() - 0.5) * 12;   // Wind lean
+            const moveX = (Math.random() - 0.5) * 4;   // Slight jitter
+
+            flame.style.transform = `translateX(calc(-50% + ${moveX}px)) scale(${scaleX}, ${scaleY}) rotate(${skew}deg)`;
+
+            // 2. Randomize Light Intensity
+            const brightness = 0.8 + Math.random() * 0.4;
+            flame.style.opacity = brightness;
+
+            // 3. Room Glow Effect
+            // We change the background color slightly to mimic light hitting the walls
+            const bgIntensity = Math.floor(brightness * 15);
+            body.style.background = `radial-gradient(circle at center, #1a150a 0%, #050505 70%)`;
+
+            // 4. Shadow flickering
+            shadow.style.transform = `scale(${1 + (1 - brightness) * 0.2})`;
+            shadow.style.opacity = 0.5 + (1 - brightness);
+
+            // Set next flicker at a random interval for organic feel
+            const nextTick = Math.random() * 80 + 40;
+            setTimeout(updateFlicker, nextTick);
+        }
+
+        // Start the animation
+        updateFlicker();
+    </script>
+</body>
+</html>

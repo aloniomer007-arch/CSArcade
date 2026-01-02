@@ -1,0 +1,611 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Breaker</title>
+    <style>
+        :root {
+            --bg1: #0f2027;
+            --bg2: #203a43;
+            --accent: #ffd166;
+            --text: #f7f7ff;
+        }
+
+        html, body {
+            height: 100%;
+            margin: 0;
+            font-family: system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg,var(--bg1),var(--bg2));
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        #gameWrap {
+            width: 900px;
+            max-width: 95vw;
+            margin: 20px;
+            text-align: center
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px
+        }
+
+        h1 {
+            font-size: 24px;
+            margin: 0;
+            letter-spacing: 1px
+        }
+
+        .meta {
+            font-size: 14px;
+            opacity: .9
+        }
+
+        canvas {
+            display: block;
+            background: linear-gradient(180deg,#07102033,#00000000);
+            border-radius: 8px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.6);
+            width: 100%
+        }
+
+        .overlay {
+            position: relative;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        .btn {
+            pointer-events: auto;
+            background: linear-gradient(90deg,var(--accent),#ff9f1c);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 999px;
+            color: #111;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(255,160,60,.16);
+        }
+
+        .stat {
+            font-size: 13px;
+            opacity: .95
+        }
+
+        .footer {
+            margin-top: 8px;
+            font-size: 13px;
+            opacity: .8
+        }
+
+        .hint {
+            font-size: 12px;
+            opacity: .85;
+            margin-top: 6px
+        }
+
+        .small {
+            font-size: 12px;
+            opacity: .85
+        }
+        .back-to-main {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 9999;
+            padding: 10px 14px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            color: rgba(15, 23, 42, 0.92);
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(15, 23, 42, 0.18);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+        }
+
+            .back-to-main:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 14px 30px rgba(0,0,0,0.14);
+            }
+
+    </style>
+</head>
+<body>
+    <a class="back-to-main" href="../index.html">← Back to Main</a>
+
+    <div id="gameWrap">
+        <header>
+            <h1>Arcade — Breaker 🎮</h1>
+            <div class="meta stat">Score: <span id="score">0</span> • Lives: <span id="lives">3</span> • Level: <span id="level">1</span></div>
+        </header>
+
+        <div class="overlay">
+            <button id="startBtn" class="btn">Start / Restart</button>
+            <div class="small hint">Use ← → or mouse to move • Space to pause / launch</div>
+        </div>
+
+        <canvas id="c" width="900" height="600"></canvas>
+
+        <div class="footer">Small, friendly breakout: clear bricks, earn points, have fun!</div>
+    </div>
+
+    <script>
+        // Simple breakout-style game with stable ball speed and canvas height increases every 3 levels
+
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        let W = canvas.width, H = canvas.height;
+
+        // UI
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const levelEl = document.getElementById('level');
+        const startBtn = document.getElementById('startBtn');
+
+        // Game state
+        let score = 0, lives = 3;
+        let paddle, balls = [], bricks = [], powerups = [];
+        let leftDown = false, rightDown = false;
+        let running = false, paused = false;
+        let currentLevel = 1;
+        const maxLevels = 14; // extended number of levels
+        const cols = 10;
+        const brickPad = 6;
+        const maxLives = 5;
+
+        // Ball speed control: keep a fixed base speed regardless of level to avoid drift/increase
+        const baseBallSpeed = 4; // constant speed for all balls
+
+        // Base canvas height and extra height per 3 levels
+        const baseCanvasHeight = 600;
+        const extraPerThreeLevels = 60; // increase canvas height by this every 3 levels
+
+        function resetGame() {
+            score = 0;
+            lives = 3;
+            currentLevel = 1;
+            initLevel(currentLevel);
+            updateUI();
+        }
+
+        function normalizeToSpeed(ball) {
+            const s = Math.hypot(ball.vx, ball.vy);
+            if (s === 0) return;
+            const k = ball.speed / s;
+            ball.vx *= k;
+            ball.vy *= k;
+        }
+
+        function setBallVelocityFromAngle(ball, angle) {
+            // angle: 0 = straight up; negative = left; positive = right
+            ball.vx = Math.sin(angle) * ball.speed;
+            ball.vy = -Math.cos(angle) * ball.speed;
+        }
+
+        function initLevel(level = currentLevel) {
+            currentLevel = level;
+
+            // adjust canvas height every three levels
+            const extraBlocks = Math.floor((level - 1) / 3);
+            const newH = baseCanvasHeight + extraBlocks * extraPerThreeLevels;
+            if (canvas.height !== newH) {
+                canvas.height = newH;
+                H = canvas.height;
+                // update H variable used elsewhere
+            } else {
+                H = canvas.height;
+            }
+
+            // increase rows and board height as levels increase (makes board "taller" by using more rows)
+            const rows = Math.min(2 + level + Math.floor(level / 2), 14);
+            const brickH = 18 + Math.min(level, 8); // taller bricks slightly at higher levels
+
+            const paddleBase = 140;
+            const paddleShrink = Math.min((level - 1) * 8, 80);
+
+            // Paddle
+            const paddleW = Math.max(80, paddleBase - paddleShrink);
+            paddle = {
+                w: paddleW,
+                h: 14,
+                x: (W - paddleW) / 2,
+                y: H - 40,
+                speed: 8 + Math.floor((level - 1) / 2),
+                _origW: paddleW,
+                _sizeTimer: null
+            };
+
+            // single ball to start the level
+            const dir = (Math.random() > 0.5 ? 1 : -1);
+            const baseSpeed = baseBallSpeed; // stable speed regardless of level
+            balls = [{
+                r: 10,
+                x: W / 2,
+                y: paddle.y - 12,
+                vx: baseSpeed * dir,
+                vy: -baseSpeed,
+                stuck: true,
+                speed: baseSpeed
+            }];
+
+            // Bricks
+            const brickW = Math.floor((W - (cols + 1) * brickPad) / cols);
+            bricks = [];
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const x = brickPad + c * (brickW + brickPad);
+                    const y = 60 + r * (brickH + brickPad);
+                    // introduce gaps/patterns
+                    let hidden = false;
+                    if (level >= 3 && (r + c) % 7 === 0) hidden = true;
+                    if (level >= 6 && (r === rows - 1 && c % 3 === 0)) hidden = true;
+                    if (level >= 9 && (r + c) % 5 === 0) hidden = true;
+                    if (!hidden) bricks.push({ x, y, w: brickW, h: brickH, hit: false, row: r, col: c });
+                }
+            }
+
+            // clear powerups
+            powerups = [];
+
+            running = true;
+            paused = false;
+            updateUI();
+
+            // make sure canvas visual scale updated
+            resize();
+        }
+
+        function updateUI() {
+            scoreEl.textContent = score;
+            livesEl.textContent = lives;
+            levelEl.textContent = currentLevel;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            const g = ctx.createLinearGradient(0, 0, 0, H);
+            g.addColorStop(0, 'rgba(255,255,255,0.02)');
+            g.addColorStop(1, 'rgba(0,0,0,0.12)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, W, H);
+
+            // Bricks
+            bricks.forEach(b => {
+                if (b.hit) return;
+                const hue = 20 + b.row * 24 + (b.col % 2 ? 10 : 0) + (currentLevel - 1) * 4;
+                ctx.fillStyle = `hsl(${hue} 80% 60%)`;
+                roundRect(ctx, b.x, b.y, b.w, b.h, 6);
+                ctx.fill();
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+                ctx.stroke();
+            });
+
+            // Power-ups (falling)
+            powerups.forEach(p => {
+                ctx.save();
+                if (p.type === 'life') ctx.fillStyle = '#6bcB77';
+                else if (p.type === 'paddle') ctx.fillStyle = '#ffd166';
+                else ctx.fillStyle = '#89cff0';
+                roundRect(ctx, p.x, p.y, p.w, p.h, 6);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                ctx.stroke();
+                ctx.restore();
+                // icon
+                ctx.fillStyle = '#111';
+                ctx.font = '12px system-ui,Segoe UI,Roboto';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.type === 'life' ? '♥' : p.type === 'paddle' ? '⇔' : '⚬', p.x + p.w / 2, p.y + p.h / 1.5);
+            });
+
+            // Paddle
+            const grad = ctx.createLinearGradient(paddle.x, 0, paddle.x + paddle.w, 0);
+            grad.addColorStop(0, '#ffd166');
+            grad.addColorStop(1, '#ff9f1c');
+            ctx.fillStyle = grad;
+            roundRect(ctx, paddle.x, paddle.y, paddle.w, paddle.h, 8);
+            ctx.fill();
+
+            // Balls
+            balls.forEach(ball => {
+                ctx.beginPath();
+                ctx.fillStyle = '#e8f0ff';
+                ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.closePath();
+            });
+
+            // HUD small
+            if (paused) {
+                ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                ctx.fillRect(W / 2 - 160, H / 2 - 52, 320, 104);
+                ctx.fillStyle = '#fff';
+                ctx.textAlign = 'center';
+                ctx.font = '20px system-ui,Segoe UI,Roboto';
+                ctx.fillText('Paused — press Space to resume', W / 2, H / 2 + 6);
+            }
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            const rr = r < 0 ? 0 : r;
+            ctx.beginPath();
+            ctx.moveTo(x + rr, y);
+            ctx.arcTo(x + w, y, x + w, y + h, rr);
+            ctx.arcTo(x + w, y + h, x, y + h, rr);
+            ctx.arcTo(x, y + h, x, y, rr);
+            ctx.arcTo(x, y, x + w, y, rr);
+            ctx.closePath();
+        }
+
+        function spawnPowerup(x, y) {
+            // chance roughly 20%
+            if (Math.random() > 0.20) return;
+            // types: 'life', 'paddle', 'multi' (extra ball)
+            const r = Math.random();
+            let type = 'multi';
+            if (r < 0.33) type = 'life';
+            else if (r < 0.66) type = 'paddle';
+            // spawn centered at brick
+            const pu = { x: x + 10, y: y, w: 28, h: 20, vy: 1.6 + Math.random(), type };
+            powerups.push(pu);
+        }
+
+        function step() {
+            if (!running) return;
+            if (!paused) {
+                // Move paddle by keys
+                if (leftDown) paddle.x -= paddle.speed;
+                if (rightDown) paddle.x += paddle.speed;
+                paddle.x = Math.max(6, Math.min(W - paddle.w - 6, paddle.x));
+
+                // Update powerups
+                for (let i = powerups.length - 1; i >= 0; i--) {
+                    const p = powerups[i];
+                    p.y += p.vy;
+                    // check pickup by paddle
+                    if (p.y + p.h >= paddle.y && p.x + p.w > paddle.x && p.x < paddle.x + paddle.w) {
+                        applyPowerup(p.type);
+                        powerups.splice(i, 1);
+                        continue;
+                    }
+                    // off-screen
+                    if (p.y > H + 50) powerups.splice(i, 1);
+                }
+
+                // Balls update
+                for (let bi = balls.length - 1; bi >= 0; bi--) {
+                    const ball = balls[bi];
+                    if (ball.stuck) {
+                        // follow paddle (only if stuck and it's last ball or the initial starter)
+                        ball.x = paddle.x + paddle.w / 2;
+                        ball.y = paddle.y - ball.r - 2;
+                        continue;
+                    }
+                    ball.x += ball.vx;
+                    ball.y += ball.vy;
+
+                    // wall collisions
+                    if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx *= -1; normalizeToSpeed(ball); }
+                    if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx *= -1; normalizeToSpeed(ball); }
+                    if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy *= -1; normalizeToSpeed(ball); }
+
+                    // paddle collision
+                    if (ball.y + ball.r >= paddle.y && ball.y + ball.r <= paddle.y + paddle.h) {
+                        if (ball.x >= paddle.x && ball.x <= paddle.x + paddle.w && ball.vy > 0) {
+                            const rel = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+                            const maxAngle = Math.PI * 0.45; // about 81 degrees total spread
+                            const angle = rel * maxAngle;
+                            setBallVelocityFromAngle(ball, angle);
+                            ball.y = paddle.y - ball.r - 1;
+                        }
+                    }
+
+                    // bricks collision
+                    for (const b of bricks) {
+                        if (b.hit) continue;
+                        if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
+                            const overlapLeft = Math.abs(ball.x - (b.x));
+                            const overlapRight = Math.abs((b.x + b.w) - ball.x);
+                            const overlapTop = Math.abs(ball.y - b.y);
+                            const overlapBottom = Math.abs((b.y + b.h) - ball.y);
+                            const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+                            if (minOverlap === overlapLeft || minOverlap === overlapRight) {
+                                ball.vx *= -1;
+                            } else {
+                                ball.vy *= -1;
+                            }
+                            normalizeToSpeed(ball);
+                            b.hit = true;
+                            score += 10 + (10 * (currentLevel - 1));
+                            updateUI();
+                            spawnPowerup(b.x, b.y);
+                            break;
+                        }
+                    }
+
+                    // bottom (miss) - remove this ball, only penalize life when no balls remain
+                    if (ball.y - ball.r > H) {
+                        balls.splice(bi, 1);
+                    }
+                }
+
+                // If no balls remain: lose a life and respawn a stuck ball
+                if (balls.length === 0) {
+                    lives--;
+                    updateUI();
+                    if (lives <= 0) {
+                        running = false;
+                        setTimeout(() => alert('Game Over! Score: ' + score + '\nYou reached level ' + currentLevel), 20);
+                    } else {
+                        // give a new stuck ball attached to paddle
+                        const dir = (Math.random() > 0.5 ? 1 : -1);
+                        const baseSpeed = baseBallSpeed;
+                        balls.push({
+                            r: 10,
+                            x: paddle.x + paddle.w / 2,
+                            y: paddle.y - 12,
+                            vx: baseSpeed * dir,
+                            vy: -baseSpeed,
+                            stuck: true,
+                            speed: baseSpeed
+                        });
+                    }
+                }
+
+                // check win / advance level
+                if (bricks.every(b => b.hit)) {
+                    if (currentLevel < maxLevels) {
+                        currentLevel++;
+                        updateUI();
+                        // small pause and then init next level (this will adjust canvas height if needed)
+                        running = true;
+                        paused = true;
+                        setTimeout(() => initLevel(currentLevel), 500);
+                    } else {
+                        running = false;
+                        setTimeout(() => alert('You cleared all levels! Final Score: ' + score), 20);
+                    }
+                }
+            }
+
+            draw();
+            requestAnimationFrame(step);
+        }
+
+        function applyPowerup(type) {
+            if (type === 'life') {
+                if (lives < maxLives) {
+                    lives = Math.min(maxLives, lives + 1);
+                    updateUI();
+                }
+            } else if (type === 'paddle') {
+                // double paddle size for 10 seconds (stacking extends duration)
+                const newW = Math.min(W - 20, paddle._origW * 2);
+                paddle.w = newW;
+                // clamp position
+                paddle.x = Math.max(6, Math.min(W - paddle.w - 6, paddle.x));
+                if (paddle._sizeTimer) clearTimeout(paddle._sizeTimer);
+                paddle._sizeTimer = setTimeout(() => {
+                    paddle.w = paddle._origW;
+                    paddle._sizeTimer = null;
+                }, 10000);
+            } else if (type === 'multi') {
+                // spawn an extra ball near the paddle
+                const baseSpeed = baseBallSpeed;
+                const dir = (Math.random() > 0.5 ? 1 : -1);
+                const angle = (Math.random() - 0.5) * Math.PI * 0.6;
+                const vx = Math.sin(angle) * baseSpeed;
+                const vy = -Math.cos(angle) * baseSpeed;
+                balls.push({
+                    r: 10,
+                    x: paddle.x + paddle.w / 2 + (Math.random() * 40 - 20),
+                    y: paddle.y - 12,
+                    vx: vx,
+                    vy: vy,
+                    stuck: false,
+                    speed: baseSpeed
+                });
+            }
+        }
+
+        // input
+        document.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft') leftDown = true;
+            if (e.key === 'ArrowRight') rightDown = true;
+            if (e.key === ' ') { // space: launch / pause
+                e.preventDefault();
+                if (!running) {
+                    initLevel(currentLevel);
+                    running = true;
+                    requestAnimationFrame(step);
+                } else {
+                    // Launch all stuck balls on first space press
+                    let anyStuck = false;
+                    balls.forEach(b => { if (b.stuck) anyStuck = true; });
+                    if (anyStuck) {
+                        balls.forEach(b => {
+                            if (b.stuck) {
+                                b.stuck = false;
+                                b.speed = b.speed || baseBallSpeed;
+                                const angle = (Math.random() - 0.5) * Math.PI * 0.6;
+                                setBallVelocityFromAngle(b, angle);
+                            }
+                        });
+                    } else {
+                        paused = !paused;
+                    }
+                }
+            }
+        });
+        document.addEventListener('keyup', e => {
+            if (e.key === 'ArrowLeft') leftDown = false;
+            if (e.key === 'ArrowRight') rightDown = false;
+        });
+
+        canvas.addEventListener('mousemove', e => {
+            const rect = canvas.getBoundingClientRect();
+            const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+            if (paddle) paddle.x = mx - paddle.w / 2;
+        });
+
+        canvas.addEventListener('click', e => {
+            // launch stuck balls on click
+            let anyStuck = false;
+            balls.forEach(b => { if (b.stuck) anyStuck = true; });
+            if (anyStuck) {
+                balls.forEach(b => {
+                    if (b.stuck) {
+                        b.stuck = false;
+                        b.speed = b.speed || baseBallSpeed;
+                        const angle = (Math.random() - 0.5) * Math.PI * 0.6;
+                        setBallVelocityFromAngle(b, angle);
+                    }
+                });
+            }
+        });
+
+        startBtn.addEventListener('click', () => {
+            resetGame();
+            paused = false;
+            running = true;
+            // ensure the starting ball is stuck to paddle so player can position
+            if (balls[0]) balls[0].stuck = true;
+            updateUI();
+            requestAnimationFrame(step);
+        });
+
+        // responsiveness
+        function resize() {
+            const wrap = document.getElementById('gameWrap');
+            const targetW = Math.min(900, wrap.clientWidth);
+            const scale = targetW / canvas.width;
+            canvas.style.width = targetW + 'px';
+            canvas.style.height = (canvas.height * scale) + 'px';
+        }
+        window.addEventListener('resize', resize);
+
+        // start
+        initLevel(currentLevel);
+        updateUI();
+        resize();
+        requestAnimationFrame(step);
+    </script>
+</body>
+</html>

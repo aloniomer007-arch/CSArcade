@@ -1,0 +1,589 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stickman Fight</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            width: 900px;
+            height: 500px;
+            background: linear-gradient(to bottom, #87ceeb 0%, #e0f6ff 100%);
+            border: 5px solid #2c3e50;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 80px;
+            background: linear-gradient(to bottom, #8b7355 0%, #6b5d4f 100%);
+            border-top: 3px solid #5d4e37;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 40px;
+            z-index: 10;
+        }
+
+        .health-bar {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .player-name {
+            color: #fff;
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 18px;
+        }
+
+        .health-container {
+            width: 200px;
+            height: 25px;
+            background: #333;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 2px solid #fff;
+        }
+
+        .health {
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80 0%, #22c55e 100%);
+            transition: width 0.3s;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            font-size: 14px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .player-controls {
+            text-align: left;
+        }
+
+            .player-controls h3 {
+                margin-bottom: 8px;
+                color: #fbbf24;
+            }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px 60px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            z-index: 100;
+        }
+
+            .game-over h2 {
+                color: #fbbf24;
+                font-size: 48px;
+                margin-bottom: 20px;
+            }
+
+            .game-over button {
+                padding: 15px 40px;
+                font-size: 20px;
+                background: #3b82f6;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                cursor: pointer;
+                font-weight: bold;
+                transition: all 0.3s;
+            }
+
+                .game-over button:hover {
+                    background: #2563eb;
+                    transform: scale(1.05);
+                }
+
+        .title {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+            .title h1 {
+                color: #fff;
+                font-size: 36px;
+                text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            }
+        .back-to-main {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 9999;
+            padding: 10px 14px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            color: rgba(15, 23, 42, 0.92);
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(15, 23, 42, 0.18);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+        }
+
+            .back-to-main:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 14px 30px rgba(0,0,0,0.14);
+            }
+
+    </style>
+</head>
+<body>
+    <div class="title">
+        <h1>STICKMAN FIGHT</h1>
+    </div>
+    <a class="back-to-main" href="../index.html">← Back to Main</a>
+
+    <div class="game-container">
+        <div class="hud">
+            <div class="health-bar">
+                <div class="player-name">PLAYER 1</div>
+                <div class="health-container">
+                    <div class="health" id="health1"></div>
+                </div>
+            </div>
+            <div class="health-bar">
+                <div class="player-name">PLAYER 2</div>
+                <div class="health-container">
+                    <div class="health" id="health2"></div>
+                </div>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas" width="900" height="500"></canvas>
+        <div class="ground"></div>
+
+        <div class="game-over" id="gameOver">
+            <h2 id="winnerText">PLAYER 1 WINS!</h2>
+            <button onclick="restartGame()">PLAY AGAIN</button>
+        </div>
+
+        <div class="controls">
+            <div class="controls-grid">
+                <div class="player-controls">
+                    <h3>PLAYER 1</h3>
+                    <div>W - Jump | A - Left | D - Right | S - Crouch</div>
+                    <div>SPACE - Punch </div>
+                </div>
+                <div class="player-controls">
+                    <h3>PLAYER 2</h3>
+                    <div>↑ - Jump | ← - Left | → - Right | ↓ - Crouch</div>
+                    <div>ENTER - Punch </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var canvas = document.getElementById('gameCanvas');
+        var ctx = canvas.getContext('2d');
+        var health1El = document.getElementById('health1');
+        var health2El = document.getElementById('health2');
+        var gameOverEl = document.getElementById('gameOver');
+        var winnerTextEl = document.getElementById('winnerText');
+
+        var keys = {};
+        var gameActive = true;
+
+        var player1 = {
+            x: 150,
+            y: 340,
+            vx: 0,
+            vy: 0,
+            width: 60,
+            height: 80,
+            health: 100,
+            isJumping: false,
+            isCrouching: false,
+            isPunching: false,
+            isKicking: false,
+            facingRight: true,
+            attackCooldown: 0,
+            color: '#3b82f6'
+        };
+
+        var player2 = {
+            x: 700,
+            y: 340,
+            vx: 0,
+            vy: 0,
+            width: 60,
+            height: 80,
+            health: 100,
+            isJumping: false,
+            isCrouching: false,
+            isPunching: false,
+            isKicking: false,
+            facingRight: false,
+            attackCooldown: 0,
+            color: '#ef4444'
+        };
+
+        var gravity = 0.6;
+        var groundY = 340;
+        var jumpPower = -12;
+        var moveSpeed = 5;
+
+        document.addEventListener('keydown', function (e) {
+            keys[e.key.toLowerCase()] = true;
+            keys[e.code] = true;
+            if (e.key === ' ') e.preventDefault();
+        });
+
+        document.addEventListener('keyup', function (e) {
+            keys[e.key.toLowerCase()] = false;
+            keys[e.code] = false;
+        });
+
+        function drawStickman(player, attacking) {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+
+            var height = player.isCrouching ? player.height * 0.6 : player.height;
+            var headY = -height;
+
+            ctx.strokeStyle = player.color;
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+
+            // Head
+            ctx.beginPath();
+            ctx.arc(0, headY, 12, 0, Math.PI * 2);
+            ctx.fillStyle = player.color;
+            ctx.fill();
+            ctx.stroke();
+
+            // Body
+            ctx.beginPath();
+            ctx.moveTo(0, headY + 12);
+            ctx.lineTo(0, headY + 45);
+            ctx.stroke();
+
+            // Arms
+            var armAngle = attacking === 'punch' ? (player.facingRight ? -45 : 45) : 20;
+            var armExtend = attacking === 'punch' ? 25 : 20;
+
+            if (player.facingRight) {
+                ctx.beginPath();
+                ctx.moveTo(0, headY + 20);
+                ctx.lineTo(-15, headY + 35);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, headY + 20);
+                ctx.lineTo(armExtend, headY + 25);
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(0, headY + 20);
+                ctx.lineTo(15, headY + 35);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, headY + 20);
+                ctx.lineTo(-armExtend, headY + 25);
+                ctx.stroke();
+            }
+
+            // Legs
+            var legSpread = player.isCrouching ? 25 : 15;
+            var legHeight = player.isCrouching ? 20 : 35;
+            var kickExtend = attacking === 'kick' ? 30 : legHeight;
+
+            if (attacking === 'kick') {
+                if (player.facingRight) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, headY + 45);
+                    ctx.lineTo(-legSpread, headY + 45 + legHeight);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, headY + 45);
+                    ctx.lineTo(kickExtend, headY + 45 + 10);
+                    ctx.stroke();
+                } else {
+                    ctx.beginPath();
+                    ctx.moveTo(0, headY + 45);
+                    ctx.lineTo(legSpread, headY + 45 + legHeight);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(0, headY + 45);
+                    ctx.lineTo(-kickExtend, headY + 45 + 10);
+                    ctx.stroke();
+                }
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(0, headY + 45);
+                ctx.lineTo(-legSpread, headY + 45 + legHeight);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, headY + 45);
+                ctx.lineTo(legSpread, headY + 45 + legHeight);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function updatePlayer(player, controls) {
+            if (!gameActive) return;
+
+            if (player.attackCooldown > 0) {
+                player.attackCooldown--;
+            }
+
+            // Movement
+            player.vx = 0;
+            if (keys[controls.left] && player.x > 50) {
+                player.vx = -moveSpeed;
+                player.facingRight = false;
+            }
+            if (keys[controls.right] && player.x < canvas.width - 50) {
+                player.vx = moveSpeed;
+                player.facingRight = true;
+            }
+
+            // Jump
+            if (keys[controls.jump] && !player.isJumping) {
+                player.vy = jumpPower;
+                player.isJumping = true;
+            }
+
+            // Crouch
+            player.isCrouching = keys[controls.crouch] && !player.isJumping;
+
+            // Attacks
+            if (keys[controls.punch] && player.attackCooldown === 0) {
+                player.isPunching = true;
+                player.attackCooldown = 15;
+            }
+            if (keys[controls.kick] && player.attackCooldown === 0) {
+                player.isKicking = true;
+                player.attackCooldown = 20;
+            }
+
+            // Physics
+            player.vy += gravity;
+            player.x += player.vx;
+            player.y += player.vy;
+
+            // Ground collision
+            if (player.y >= groundY) {
+                player.y = groundY;
+                player.vy = 0;
+                player.isJumping = false;
+            }
+
+            // Reset attack animations
+            if (player.attackCooldown === 0) {
+                player.isPunching = false;
+                player.isKicking = false;
+            }
+        }
+
+        function checkCollision(attacker, defender) {
+            if (!gameActive) return;
+
+            var attackRange = 60;
+            var distance = Math.abs(attacker.x - defender.x);
+
+            if (distance < attackRange) {
+                if (attacker.isPunching && attacker.attackCooldown === 15) {
+                    defender.health -= 5;
+                    createHitEffect(defender.x, defender.y - 40);
+                }
+                if (attacker.isKicking && attacker.attackCooldown === 20) {
+                    defender.health -= 8;
+                    createHitEffect(defender.x, defender.y - 40);
+                }
+            }
+
+            if (defender.health <= 0) {
+                defender.health = 0;
+                gameActive = false;
+                showGameOver(attacker === player1 ? 1 : 2);
+            }
+        }
+
+        var hitEffects = [];
+
+        function createHitEffect(x, y) {
+            hitEffects.push({
+                x: x,
+                y: y,
+                life: 20,
+                particles: []
+            });
+
+            for (var i = 0; i < 8; i++) {
+                var angle = (Math.PI * 2 / 8) * i;
+                hitEffects[hitEffects.length - 1].particles.push({
+                    x: 0,
+                    y: 0,
+                    vx: Math.cos(angle) * 3,
+                    vy: Math.sin(angle) * 3
+                });
+            }
+        }
+
+        function drawHitEffects() {
+            for (var i = hitEffects.length - 1; i >= 0; i--) {
+                var effect = hitEffects[i];
+
+                ctx.save();
+                ctx.translate(effect.x, effect.y);
+
+                for (var j = 0; j < effect.particles.length; j++) {
+                    var p = effect.particles[j];
+                    ctx.fillStyle = 'rgba(255, 255, 0, ' + (effect.life / 20) + ')';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                }
+
+                ctx.restore();
+
+                effect.life--;
+                if (effect.life <= 0) {
+                    hitEffects.splice(i, 1);
+                }
+            }
+        }
+
+        function updateHealthBars() {
+            health1El.style.width = player1.health + '%';
+            health2El.style.width = player2.health + '%';
+
+            if (player1.health < 30) {
+                health1El.style.background = 'linear-gradient(90deg, #ef4444 0%, #dc2626 100%)';
+            }
+            if (player2.health < 30) {
+                health2El.style.background = 'linear-gradient(90deg, #ef4444 0%, #dc2626 100%)';
+            }
+        }
+
+        function showGameOver(winner) {
+            winnerTextEl.textContent = 'PLAYER ' + winner + ' WINS!';
+            gameOverEl.style.display = 'block';
+        }
+
+        function restartGame() {
+            player1.x = 150;
+            player1.y = 340;
+            player1.health = 100;
+            player1.vx = 0;
+            player1.vy = 0;
+
+            player2.x = 700;
+            player2.y = 340;
+            player2.health = 100;
+            player2.vx = 0;
+            player2.vy = 0;
+
+            gameActive = true;
+            gameOverEl.style.display = 'none';
+            updateHealthBars();
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            updatePlayer(player1, {
+                left: 'a',
+                right: 'd',
+                jump: 'w',
+                crouch: 's',
+                punch: ' ',
+                kick: 'Shift'
+            });
+
+            updatePlayer(player2, {
+                left: 'ArrowLeft',
+                right: 'ArrowRight',
+                jump: 'ArrowUp',
+                crouch: 'ArrowDown',
+                punch: 'Enter',
+                kick: 'Control'
+            });
+
+            checkCollision(player1, player2);
+            checkCollision(player2, player1);
+
+            var p1Attack = player1.isPunching ? 'punch' : (player1.isKicking ? 'kick' : null);
+            var p2Attack = player2.isPunching ? 'punch' : (player2.isKicking ? 'kick' : null);
+
+            drawStickman(player1, p1Attack);
+            drawStickman(player2, p2Attack);
+            drawHitEffects();
+
+            updateHealthBars();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        updateHealthBars();
+        gameLoop();
+    </script>
+</body>
+</html>

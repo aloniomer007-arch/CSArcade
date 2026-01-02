@@ -1,0 +1,362 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Projects Hub</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            min-height: 100vh;
+            color: #0f172a;
+            background: radial-gradient(1200px 800px at 20% 10%, rgba(99,102,241,.18), transparent 60%), radial-gradient(1000px 700px at 90% 20%, rgba(168,85,247,.18), transparent 55%), radial-gradient(900px 600px at 60% 95%, rgba(34,197,94,.12), transparent 55%), #f8fafc;
+            padding: 32px 18px 48px;
+        }
+
+        .wrap {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        h1 {
+            font-size: clamp(26px, 4vw, 42px);
+            letter-spacing: -0.02em;
+            line-height: 1.05;
+        }
+
+        .sub {
+            margin-top: 8px;
+            color: rgba(15, 23, 42, 0.75);
+            font-size: 14px;
+        }
+
+        .tools {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .search {
+            border: 1px solid rgba(15, 23, 42, 0.15);
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(10px);
+            padding: 10px 12px;
+            border-radius: 12px;
+            min-width: min(360px, 88vw);
+            outline: none;
+            font-size: 14px;
+        }
+
+        .pill {
+            border: 1px solid rgba(15, 23, 42, 0.14);
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(10px);
+            padding: 10px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 13px;
+            color: rgba(15, 23, 42, 0.8);
+            transition: transform .12s ease, background .12s ease;
+            user-select: none;
+        }
+
+            .pill:hover {
+                transform: translateY(-1px);
+                background: rgba(255,255,255,0.9);
+            }
+
+            .pill.active {
+                border-color: rgba(99,102,241,0.55);
+                box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+            }
+
+        .section {
+            margin-top: 18px;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            background: rgba(255,255,255,0.65);
+            backdrop-filter: blur(10px);
+            border-radius: 18px;
+            overflow: hidden;
+        }
+
+        .sectionHead {
+            padding: 16px 18px;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+            background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.55));
+        }
+
+            .sectionHead h2 {
+                font-size: 18px;
+                letter-spacing: -0.01em;
+            }
+
+        .count {
+            font-size: 12px;
+            color: rgba(15, 23, 42, 0.6);
+        }
+
+        .grid {
+            padding: 16px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        a.card {
+            text-decoration: none;
+            color: inherit;
+            border: 1px solid rgba(15, 23, 42, 0.10);
+            background: rgba(255,255,255,0.85);
+            border-radius: 14px;
+            padding: 14px 14px 12px;
+            transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+            position: relative;
+            overflow: hidden;
+            min-height: 84px;
+        }
+
+            a.card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 12px 28px rgba(15,23,42,0.10);
+                border-color: rgba(99,102,241,0.35);
+            }
+
+        .titleRow {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .cardTitle {
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            font-size: 15px;
+            line-height: 1.2;
+        }
+
+        .tag {
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(15,23,42,0.10);
+            background: rgba(15,23,42,0.03);
+            color: rgba(15,23,42,0.65);
+            white-space: nowrap;
+        }
+
+        .cardPath {
+            margin-top: 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 12px;
+            color: rgba(15,23,42,0.55);
+        }
+
+        .hint {
+            margin-top: 16px;
+            color: rgba(15,23,42,0.65);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .empty {
+            padding: 18px;
+            color: rgba(15,23,42,0.65);
+            font-size: 14px;
+            display: none;
+        }
+
+        footer {
+            margin-top: 18px;
+            color: rgba(15,23,42,0.55);
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>My Projects Hub</h1>
+                <div class="sub">Open any animation/game. Use search or filter.</div>
+            </div>
+            <div class="tools">
+                <input id="search" class="search" placeholder="Search (e.g. ball, clock, shooter)..." />
+                <div>
+                    <button class="pill active" data-filter="all">All</button>
+                    <button class="pill" data-filter="animations">Animations</button>
+                    <button class="pill" data-filter="games">Games</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="section" data-section="animations">
+            <div class="sectionHead">
+                <h2>Animations</h2>
+                <div class="count" id="countAnimations"></div>
+            </div>
+            <div class="grid" id="gridAnimations">
+                <a class="card" href="Animations/ClaudeBall.html" data-name="ClaudeBall Bouncing Ball Physics" data-type="animations">
+                    <div class="titleRow"><div class="cardTitle">Bouncing Ball Physics</div><div class="tag">Canvas</div></div>
+                    <div class="cardPath">Animations/ClaudeBall.html</div>
+                </a>
+                <a class="card" href="Animations/ClaudeClock.html" data-name="ClaudeClock Analog Clock Israel Time" data-type="animations">
+                    <div class="titleRow"><div class="cardTitle">Analog Clock (Israel Time)</div><div class="tag">Canvas</div></div>
+                    <div class="cardPath">Animations/ClaudeClock.html</div>
+                </a>
+                <a class="card" href="Animations/ClaudeGameOfLife.html" data-name="ClaudeGameOfLife Conway Game of Life" data-type="animations">
+                    <div class="titleRow"><div class="cardTitle">Conway’s Game of Life</div><div class="tag">Canvas</div></div>
+                    <div class="cardPath">Animations/ClaudeGameOfLife.html</div>
+                </a>
+                <a class="card" href="Animations/ClaudePasswordCracker.html" data-name="ClaudePasswordCracker Password Cracker" data-type="animations">
+                    <div class="titleRow"><div class="cardTitle">Password Cracker</div><div class="tag">UI</div></div>
+                    <div class="cardPath">Animations/ClaudePasswordCracker.html</div>
+                </a>
+                <a class="card" href="Animations/ClaudeRain.html" data-name="ClaudeRain Rainfall Effect" data-type="animations">
+                    <div class="titleRow"><div class="cardTitle">Rainfall Effect</div><div class="tag">Canvas</div></div>
+                    <div class="cardPath">Animations/ClaudeRain.html</div>
+                </a>
+                <a class="card" href="Animations/ClaudeSolar.html" data-name="ClaudeSolar Solar System" data-type="animations">
+                    <div class="titleRow"><div class="cardTitle">Solar System</div><div class="tag">Canvas</div></div>
+                    <div class="cardPath">Animations/ClaudeSolar.html</div>
+                </a>
+                <a class="card" href="Animations/ClaudeTyper.html" data-name="ClaudeTyper Typewriter Text Effect" data-type="animations">
+                    <div class="titleRow"><div class="cardTitle">Typewriter Effect</div><div class="tag">UI</div></div>
+                    <div class="cardPath">Animations/ClaudeTyper.html</div>
+                </a>
+                <a class="card" href="Animations/ClaudeWave.html" data-name="ClaudeWave Waveform Visualizer" data-type="animations">
+                    <div class="titleRow"><div class="cardTitle">Waveform Visualizer</div><div class="tag">Audio</div></div>
+                    <div class="cardPath">Animations/ClaudeWave.html</div>
+                </a>
+                <a class="card" href="Animations/GeminiCandle.html" data-name="GeminiCandle Realistic Flickering Candle" data-type="animations">
+                    <div class="titleRow"><div class="cardTitle">Flickering Candle</div><div class="tag">CSS</div></div>
+                    <div class="cardPath">Animations/GeminiCandle.html</div>
+                </a>
+            </div>
+            <div class="empty" id="emptyAnimations">No animations match your search.</div>
+        </div>
+
+        <div class="section" data-section="games">
+            <div class="sectionHead">
+                <h2>Games</h2>
+                <div class="count" id="countGames"></div>
+            </div>
+            <div class="grid" id="gridGames">
+                <a class="card" href="Games/Breaker.html" data-name="Breaker Arcade Breakout" data-type="games">
+                    <div class="titleRow"><div class="cardTitle">Breaker</div><div class="tag">Canvas</div></div>
+                    <div class="cardPath">Games/Breaker.html</div>
+                </a>
+                <a class="card" href="Games/DimensionShift.html" data-name="DimensionShift" data-type="games">
+                    <div class="titleRow"><div class="cardTitle">Dimension Shift</div><div class="tag">Game</div></div>
+                    <div class="cardPath">Games/DimensionShift.html</div>
+                </a>
+                <a class="card" href="Games/DungeonQuest.html" data-name="DungeonQuest" data-type="games">
+                    <div class="titleRow"><div class="cardTitle">Dungeon Quest</div><div class="tag">Game</div></div>
+                    <div class="cardPath">Games/DungeonQuest.html</div>
+                </a>
+                <a class="card" href="Games/HelicopterCombatZone.html" data-name="HelicopterCombatZone" data-type="games">
+                    <div class="titleRow"><div class="cardTitle">Helicopter Combat Zone</div><div class="tag">Game</div></div>
+                    <div class="cardPath">Games/HelicopterCombatZone.html</div>
+                </a>
+                <a class="card" href="Games/SpaceShooter.html" data-name="SpaceShooter" data-type="games">
+                    <div class="titleRow"><div class="cardTitle">Space Shooter</div><div class="tag">Game</div></div>
+                    <div class="cardPath">Games/SpaceShooter.html</div>
+                </a>
+                <a class="card" href="Games/StickmanFight.html" data-name="StickmanFight" data-type="games">
+                    <div class="titleRow"><div class="cardTitle">Stickman Fight</div><div class="tag">Game</div></div>
+                    <div class="cardPath">Games/StickmanFight.html</div>
+                </a>
+            </div>
+            <div class="empty" id="emptyGames">No games match your search.</div>
+        </div>
+
+        <div class="hint">
+            Tip: if you add more files later, copy one of the cards and update the <b>href</b> + title.
+        </div>
+
+        <footer>index.html • links to Animations/* and Games/*</footer>
+    </div>
+
+    <script>
+    const search = document.getElementById('search');
+    const pills = Array.from(document.querySelectorAll('.pill'));
+    const cards = Array.from(document.querySelectorAll('a.card'));
+
+    const emptyAnimations = document.getElementById('emptyAnimations');
+    const emptyGames = document.getElementById('emptyGames');
+    const gridAnimations = document.getElementById('gridAnimations');
+    const gridGames = document.getElementById('gridGames');
+    const countAnimations = document.getElementById('countAnimations');
+    const countGames = document.getElementById('countGames');
+
+    let currentFilter = 'all';
+
+    function apply() {
+      const q = (search.value || '').trim().toLowerCase();
+      let visAnimations = 0;
+      let visGames = 0;
+
+      cards.forEach(card => {
+        const type = card.dataset.type;
+        const name = (card.dataset.name || '').toLowerCase();
+        const matchesSearch = !q || name.includes(q);
+        const matchesFilter = currentFilter === 'all' || currentFilter === type;
+
+        const show = matchesSearch && matchesFilter;
+        card.style.display = show ? '' : 'none';
+
+        if (show && type === 'animations') visAnimations++;
+        if (show && type === 'games') visGames++;
+      });
+
+      emptyAnimations.style.display = visAnimations === 0 ? 'block' : 'none';
+      emptyGames.style.display = visGames === 0 ? 'block' : 'none';
+
+      countAnimations.textContent = `${visAnimations} shown`;
+      countGames.textContent = `${visGames} shown`;
+
+      // Hide entire section if filter excludes it
+      document.querySelector('[data-section="animations"]').style.display =
+        (currentFilter === 'games') ? 'none' : '';
+      document.querySelector('[data-section="games"]').style.display =
+        (currentFilter === 'animations') ? 'none' : '';
+    }
+
+    pills.forEach(p => {
+      p.addEventListener('click', () => {
+        pills.forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        currentFilter = p.dataset.filter;
+        apply();
+      });
+    });
+
+    search.addEventListener('input', apply);
+
+    // initial counts
+    apply();
+    </script>
+</body>
+</html>

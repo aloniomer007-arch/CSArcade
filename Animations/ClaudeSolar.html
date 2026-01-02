@@ -1,0 +1,580 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a15 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #canvas {
+            display: block;
+            background: transparent;
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            color: white;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 250px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+            .control-group label {
+                display: block;
+                margin-bottom: 8px;
+                font-weight: bold;
+                font-size: 14px;
+                color: #ffd700;
+            }
+
+            .control-group input[type="range"] {
+                width: 100%;
+                height: 6px;
+                border-radius: 3px;
+                background: rgba(255, 255, 255, 0.2);
+                outline: none;
+            }
+
+            .control-group span {
+                display: inline-block;
+                margin-left: 10px;
+                color: #fff;
+                font-size: 14px;
+            }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            width: 100%;
+            margin-bottom: 10px;
+            transition: transform 0.2s;
+        }
+
+            button:hover {
+                transform: scale(1.05);
+            }
+
+            button:active {
+                transform: scale(0.98);
+            }
+
+        .info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            color: white;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 300px;
+        }
+
+            .info h2 {
+                color: #ffd700;
+                margin-bottom: 10px;
+                font-size: 20px;
+            }
+
+            .info p {
+                margin-bottom: 8px;
+                font-size: 14px;
+                line-height: 1.5;
+            }
+
+        .planet-info {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            color: white;
+            font-size: 14px;
+            pointer-events: none;
+            display: none;
+            z-index: 100;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% {
+                opacity: 0.3;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .checkbox-group {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+            .checkbox-group label {
+                display: flex;
+                align-items: center;
+                margin-bottom: 8px;
+                cursor: pointer;
+                font-size: 13px;
+            }
+
+            .checkbox-group input[type="checkbox"] {
+                margin-right: 8px;
+                cursor: pointer;
+            }
+        .back-to-main {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 9999;
+            padding: 10px 14px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            color: rgba(15, 23, 42, 0.92);
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(15, 23, 42, 0.18);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+        }
+
+            .back-to-main:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 14px 30px rgba(0,0,0,0.14);
+            }
+
+    </style>
+</head>
+<body>
+    <a class="back-to-main" href="../index.html">← Back to Main</a>
+
+    <div class="stars" id="stars"></div>
+    <canvas id="canvas"></canvas>
+
+    <div class="info">
+        <h2>☀️ Solar System</h2>
+        <p>Watch the planets orbit the Sun in real-time with accurate relative speeds and elliptical paths.</p>
+        <p><strong>Click</strong> on planets to see details!</p>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Speed: <span id="speedValue">1.0x</span></label>
+            <input type="range" id="speed" min="0.1" max="5" step="0.1" value="1">
+        </div>
+
+        <button id="pauseBtn">⏸ Pause</button>
+        <button id="resetBtn">🔄 Reset View</button>
+
+        <div class="checkbox-group">
+            <label>
+                <input type="checkbox" id="showOrbits" checked>
+                Show Orbits
+            </label>
+            <label>
+                <input type="checkbox" id="showLabels" checked>
+                Show Labels
+            </label>
+            <label>
+                <input type="checkbox" id="showTrails">
+                Show Trails
+            </label>
+        </div>
+    </div>
+
+    <div class="planet-info" id="planetInfo"></div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+
+        let speed = 1;
+        let isPaused = false;
+        let showOrbits = true;
+        let showLabels = true;
+        let showTrails = false;
+
+        // Create starfield
+        const starsContainer = document.getElementById('stars');
+        for (let i = 0; i < 200; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            star.style.width = star.style.height = Math.random() * 2 + 1 + 'px';
+            star.style.animationDelay = Math.random() * 3 + 's';
+            starsContainer.appendChild(star);
+        }
+
+        const planets = [
+            {
+                name: 'Mercury',
+                color: '#8c7853',
+                size: 3,
+                orbitRadius: 50,
+                orbitSpeed: 0.04,
+                angle: 0,
+                eccentricity: 0.2,
+                info: 'Closest to Sun, -173°C to 427°C'
+            },
+            {
+                name: 'Venus',
+                color: '#ffc649',
+                size: 6,
+                orbitRadius: 75,
+                orbitSpeed: 0.015,
+                angle: 0,
+                eccentricity: 0.007,
+                info: 'Hottest planet, 462°C surface temp'
+            },
+            {
+                name: 'Earth',
+                color: '#4a90e2',
+                size: 6,
+                orbitRadius: 100,
+                orbitSpeed: 0.01,
+                angle: 0,
+                eccentricity: 0.017,
+                info: 'Our home, 1 moon'
+            },
+            {
+                name: 'Mars',
+                color: '#e27b58',
+                size: 4,
+                orbitRadius: 125,
+                orbitSpeed: 0.008,
+                angle: 0,
+                eccentricity: 0.093,
+                info: 'The Red Planet, 2 moons'
+            },
+            {
+                name: 'Jupiter',
+                color: '#c88b3a',
+                size: 14,
+                orbitRadius: 170,
+                orbitSpeed: 0.002,
+                angle: 0,
+                eccentricity: 0.048,
+                info: 'Largest planet, 95 known moons'
+            },
+            {
+                name: 'Saturn',
+                color: '#fad5a5',
+                size: 12,
+                orbitRadius: 215,
+                orbitSpeed: 0.0009,
+                angle: 0,
+                eccentricity: 0.056,
+                info: 'Famous rings, 146 known moons',
+                hasRings: true
+            },
+            {
+                name: 'Uranus',
+                color: '#4fd0e7',
+                size: 8,
+                orbitRadius: 255,
+                orbitSpeed: 0.0004,
+                angle: 0,
+                eccentricity: 0.047,
+                info: 'Ice giant, rotates on its side'
+            },
+            {
+                name: 'Neptune',
+                color: '#4166f5',
+                size: 8,
+                orbitRadius: 290,
+                orbitSpeed: 0.0001,
+                angle: 0,
+                eccentricity: 0.009,
+                info: 'Farthest planet, strongest winds'
+            }
+        ];
+
+        const trails = planets.map(() => []);
+
+        function drawSun() {
+            // Sun glow
+            const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, 40);
+            gradient.addColorStop(0, 'rgba(255, 220, 0, 0.8)');
+            gradient.addColorStop(0.5, 'rgba(255, 150, 0, 0.4)');
+            gradient.addColorStop(1, 'rgba(255, 100, 0, 0)');
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 40, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sun body
+            const sunGradient = ctx.createRadialGradient(centerX - 5, centerY - 5, 0, centerX, centerY, 20);
+            sunGradient.addColorStop(0, '#ffffa0');
+            sunGradient.addColorStop(0.5, '#ffcc00');
+            sunGradient.addColorStop(1, '#ff9900');
+            ctx.fillStyle = sunGradient;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 20, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawOrbit(radius, eccentricity) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(centerX, centerY, radius, radius * (1 - eccentricity), 0, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        function drawPlanet(planet, index) {
+            planet.angle += planet.orbitSpeed * speed;
+
+            // Calculate elliptical orbit position
+            const a = planet.orbitRadius;
+            const b = planet.orbitRadius * (1 - planet.eccentricity);
+            const x = centerX + a * Math.cos(planet.angle);
+            const y = centerY + b * Math.sin(planet.angle);
+
+            planet.x = x;
+            planet.y = y;
+
+            // Store trail
+            if (showTrails) {
+                trails[index].push({ x, y });
+                if (trails[index].length > 100) {
+                    trails[index].shift();
+                }
+
+                // Draw trail
+                ctx.strokeStyle = planet.color + '40';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                trails[index].forEach((point, i) => {
+                    if (i === 0) ctx.moveTo(point.x, point.y);
+                    else ctx.lineTo(point.x, point.y);
+                });
+                ctx.stroke();
+            }
+
+            // Draw planet shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.beginPath();
+            ctx.arc(x + 2, y + 2, planet.size, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw planet
+            const planetGradient = ctx.createRadialGradient(
+                x - planet.size * 0.3,
+                y - planet.size * 0.3,
+                0,
+                x,
+                y,
+                planet.size
+            );
+            planetGradient.addColorStop(0, lightenColor(planet.color, 40));
+            planetGradient.addColorStop(1, planet.color);
+            ctx.fillStyle = planetGradient;
+            ctx.beginPath();
+            ctx.arc(x, y, planet.size, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw Saturn's rings
+            if (planet.hasRings) {
+                ctx.strokeStyle = planet.color + '80';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.ellipse(x, y, planet.size * 1.8, planet.size * 0.4, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Draw label
+            if (showLabels) {
+                ctx.fillStyle = 'white';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(planet.name, x, y + planet.size + 15);
+            }
+        }
+
+        function lightenColor(color, percent) {
+            const num = parseInt(color.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return '#' + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                (B < 255 ? B < 1 ? 0 : B : 255))
+                .toString(16).slice(1);
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(10, 10, 21, 0.3)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            drawSun();
+
+            if (showOrbits) {
+                planets.forEach(planet => {
+                    drawOrbit(planet.orbitRadius, planet.eccentricity);
+                });
+            }
+
+            if (!isPaused) {
+                planets.forEach((planet, index) => {
+                    drawPlanet(planet, index);
+                });
+            } else {
+                planets.forEach((planet) => {
+                    const x = planet.x || centerX + planet.orbitRadius;
+                    const y = planet.y || centerY;
+
+                    const planetGradient = ctx.createRadialGradient(
+                        x - planet.size * 0.3,
+                        y - planet.size * 0.3,
+                        0,
+                        x,
+                        y,
+                        planet.size
+                    );
+                    planetGradient.addColorStop(0, lightenColor(planet.color, 40));
+                    planetGradient.addColorStop(1, planet.color);
+                    ctx.fillStyle = planetGradient;
+                    ctx.beginPath();
+                    ctx.arc(x, y, planet.size, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (planet.hasRings) {
+                        ctx.strokeStyle = planet.color + '80';
+                        ctx.lineWidth = 4;
+                        ctx.beginPath();
+                        ctx.ellipse(x, y, planet.size * 1.8, planet.size * 0.4, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+
+                    if (showLabels) {
+                        ctx.fillStyle = 'white';
+                        ctx.font = '12px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(planet.name, x, y + planet.size + 15);
+                    }
+                });
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // Controls
+        document.getElementById('speed').addEventListener('input', (e) => {
+            speed = parseFloat(e.target.value);
+            document.getElementById('speedValue').textContent = speed.toFixed(1) + 'x';
+        });
+
+        document.getElementById('pauseBtn').addEventListener('click', (e) => {
+            isPaused = !isPaused;
+            e.target.textContent = isPaused ? '▶ Play' : '⏸ Pause';
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            planets.forEach(planet => planet.angle = 0);
+            trails.forEach(trail => trail.length = 0);
+        });
+
+        document.getElementById('showOrbits').addEventListener('change', (e) => {
+            showOrbits = e.target.checked;
+        });
+
+        document.getElementById('showLabels').addEventListener('change', (e) => {
+            showLabels = e.target.checked;
+        });
+
+        document.getElementById('showTrails').addEventListener('change', (e) => {
+            showTrails = e.target.checked;
+        });
+
+        // Planet click info
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            const planetInfo = document.getElementById('planetInfo');
+            let clicked = false;
+
+            planets.forEach(planet => {
+                const dx = mouseX - planet.x;
+                const dy = mouseY - planet.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance <= planet.size + 5) {
+                    planetInfo.innerHTML = `<strong>${planet.name}</strong><br>${planet.info}`;
+                    planetInfo.style.left = e.clientX + 10 + 'px';
+                    planetInfo.style.top = e.clientY + 10 + 'px';
+                    planetInfo.style.display = 'block';
+                    clicked = true;
+                }
+            });
+
+            if (!clicked) {
+                planetInfo.style.display = 'none';
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        animate();
+    </script>
+</body>
+</html>

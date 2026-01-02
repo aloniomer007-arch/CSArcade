@@ -1,0 +1,781 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dimension Shift</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #6e45e2, #88d3ce);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .stats {
+            display: flex;
+            gap: 30px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .dimension-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dimension-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .light-dim {
+            background-color: #3498db;
+            color: #3498db;
+        }
+
+        .dark-dim {
+            background-color: #8e44ad;
+            color: #8e44ad;
+        }
+
+        .game-canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-bottom: 20px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border: 4px solid white;
+            border-radius: 12px;
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.3);
+            background-color: #e8f4f8;
+        }
+
+        .menu-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .sparkle-icon {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            color: #ffd700;
+            animation: pulse 2s infinite;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            background: linear-gradient(to right, #3498db, #8e44ad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            display: inline-block;
+        }
+
+
+        .menu-text {
+            margin-bottom: 10px;
+            font-size: 18px;
+            max-width: 500px;
+        }
+
+        .highlight {
+            color: #7fdbff;
+        }
+
+        .start-button {
+            background: linear-gradient(to right, #3498db, #8e44ad);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+            .start-button:hover {
+                transform: scale(1.05);
+                box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+            }
+
+        .controls-info {
+            margin-top: 30px;
+            color: #7fdbff;
+        }
+
+        .controls-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .reset-button {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+            transition: background 0.2s;
+        }
+
+            .reset-button:hover {
+                background: #c0392b;
+            }
+
+        .game-instructions {
+            margin-top: 20px;
+            text-align: center;
+            max-width: 600px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 0.7;
+                transform: scale(0.95);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+
+            100% {
+                opacity: 0.7;
+                transform: scale(0.95);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .game-header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .stats {
+                justify-content: space-between;
+            }
+
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .sparkle-icon {
+                width: 60px;
+                height: 60px;
+            }
+        }
+        .back-to-main {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 9999;
+            padding: 10px 14px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            color: rgba(15, 23, 42, 0.92);
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(15, 23, 42, 0.18);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+        }
+
+            .back-to-main:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 14px 30px rgba(0,0,0,0.14);
+            }
+
+    </style>
+</head>
+<body>
+    <a class="back-to-main" href="../index.html">← Back to Main</a>
+
+    <div class="game-container">
+        <div class="game-header">
+            <div class="stats">
+                <div class="stat-item">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                    <span>Level: <span id="level">1</span></span>
+                </div>
+            </div>
+            <div class="dimension-indicator">
+                <div class="dimension-dot light-dim"></div>
+                <span id="dimension">Light</span>
+            </div>
+        </div>
+
+        <div class="game-canvas-container">
+            <canvas id="gameCanvas"></canvas>
+
+            <div id="menuOverlay" class="menu-overlay">
+                <svg class="sparkle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z"></path>
+                </svg>
+                <h1>Dimension Shift</h1>
+                <p class="menu-text">Navigate through infinite procedural levels!</p>
+                <p class="menu-text highlight">Switch dimensions to reveal different platforms</p>
+                <button id="startButton" class="start-button">Start Game</button>
+                <div class="controls-info">
+                    <div class="controls-title">Controls:</div>
+                    <p>Arrow Keys / WASD: Move & Jump</p>
+                    <p>Spacebar: Switch Dimensions</p>
+                </div>
+            </div>
+        </div>
+
+        <button id="resetButton" class="reset-button" style="display: none;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="1 4 1 10 7 10"></polyline>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+            Reset Level
+        </button>
+
+        <div class="game-instructions">
+            <p>Follow the platforms to reach the golden star! Switch dimensions to access different paths. Red portals teleport you back to the start. Map grows every 10 levels!</p>
+        </div>
+    </div>
+
+    <script>
+        // Game state variables
+        let gameState = 'menu';
+        let level = 1;
+        let dimension = 'light';
+        let animationFrameId = null;
+
+        // Game data
+        const gameData = {
+            player: { x: 75, y: 375, size: 35, vx: 0, vy: 0 },
+            grounded: false,
+            canJump: true,
+            keys: {},
+            lightMap: [],
+            darkMap: [],
+            goal: { x: 0, y: 0 },
+            transitionAlpha: 0,
+            gridWidth: 14,
+            gridHeight: 10,
+            cellSize: 50,
+            startPos: { x: 0, y: 0 }
+        };
+
+        // DOM elements
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const levelElement = document.getElementById('level');
+        const dimensionElement = document.getElementById('dimension');
+        const menuOverlay = document.getElementById('menuOverlay');
+        const startButton = document.getElementById('startButton');
+        const resetButton = document.getElementById('resetButton');
+        const dimensionDot = document.querySelector('.dimension-dot');
+
+        // Set initial canvas size
+        canvas.width = gameData.gridWidth * gameData.cellSize;
+        canvas.height = gameData.gridHeight * gameData.cellSize;
+
+        // Generate level function with progressive difficulty
+        function generateLevel(levelNum) {
+            // Increase map size every 10 levels instead of 5
+            const sizeIncrease = Math.floor((levelNum - 1) / 10);
+            gameData.gridWidth = 14 + sizeIncrease * 4;
+            gameData.gridHeight = 10 + sizeIncrease * 2;
+
+            const { gridWidth, gridHeight, cellSize } = gameData;
+
+            // Initialize both maps
+            const lightMap = Array(gridHeight).fill(null).map(() => Array(gridWidth).fill(0));
+            const darkMap = Array(gridHeight).fill(null).map(() => Array(gridWidth).fill(0));
+
+            // Add border walls
+            for (let y = 0; y < gridHeight; y++) {
+                lightMap[y][0] = 1;
+                lightMap[y][gridWidth - 1] = 1;
+                darkMap[y][0] = 1;
+                darkMap[y][gridWidth - 1] = 1;
+            }
+            for (let x = 0; x < gridWidth; x++) {
+                lightMap[0][x] = 1;
+                lightMap[gridHeight - 1][x] = 1;
+                darkMap[0][x] = 1;
+                darkMap[gridHeight - 1][x] = 1;
+            }
+
+            const platformY = gridHeight - 2;
+
+            // Fill floor with death portals
+            for (let x = 1; x < gridWidth - 1; x++) {
+                lightMap[platformY][x] = 2;
+                darkMap[platformY][x] = 2;
+            }
+
+            // PROGRESSIVE DIFFICULTY: More dimension switches as levels increase
+            const baseSwitches = 1;
+            const additionalSwitches = Math.floor(levelNum / 3);
+            const numSwitches = Math.min(baseSwitches + additionalSwitches, 6);
+
+            const totalWidth = gridWidth - 2;
+            const segmentWidth = Math.floor(totalWidth / (numSwitches + 1));
+
+            let currentX = 1;
+            let currentDimension = 'light';
+
+            for (let i = 0; i <= numSwitches; i++) {
+                const segmentEndX = (i === numSwitches) ? gridWidth - 2 : currentX + segmentWidth;
+                const currentMap = currentDimension === 'light' ? lightMap : darkMap;
+
+                // Build platform for this segment
+                for (let x = currentX; x <= segmentEndX && x < gridWidth - 1; x++) {
+                    currentMap[platformY][x] = 1;
+                }
+
+                // PROGRESSIVE DIFFICULTY: Make platforms narrower in higher levels
+                if (levelNum > 5) {
+                    const narrowStart = currentX + Math.floor(segmentWidth * 0.2);
+                    const narrowEnd = segmentEndX - Math.floor(segmentWidth * 0.2);
+                    const narrowAmount = Math.min(2, Math.floor(levelNum / 8));
+
+                    for (let x = currentX; x < narrowStart && x < gridWidth - 1; x++) {
+                        currentMap[platformY][x] = 0;
+                    }
+                    for (let x = narrowEnd; x <= segmentEndX && x < gridWidth - 1; x++) {
+                        currentMap[platformY][x] = 0;
+                    }
+                }
+
+                if (i < numSwitches) {
+                    const transitionStart = segmentEndX - 2;
+                    const transitionEnd = segmentEndX + 2;
+
+                    // Transition platform in both dimensions
+                    for (let x = transitionStart; x <= transitionEnd && x < gridWidth - 1; x++) {
+                        lightMap[platformY][x] = 1;
+                        darkMap[platformY][x] = 1;
+                    }
+
+                    // Add barrier wall
+                    const wallStart = transitionEnd + 1;
+                    for (let x = wallStart; x < wallStart + 2 && x < gridWidth - 1; x++) {
+                        currentMap[platformY - 1][x] = 3;
+                        currentMap[platformY - 2][x] = 3;
+                        currentMap[platformY - 3][x] = 3;
+                    }
+
+                    // PROGRESSIVE DIFFICULTY: Add ceiling obstacles in higher levels
+                    if (levelNum > 8) {
+                        for (let x = wallStart; x < wallStart + 2 && x < gridWidth - 1; x++) {
+                            const oppositeMap = currentDimension === 'light' ? darkMap : lightMap;
+                            oppositeMap[platformY - 4][x] = 1;
+                        }
+                    }
+
+                    currentX = wallStart + 2;
+                    currentDimension = currentDimension === 'light' ? 'dark' : 'light';
+                }
+            }
+
+            // PROGRESSIVE DIFFICULTY: Add more gaps in higher levels
+            if (levelNum > 3) {
+                const gapsToAdd = Math.min(3, Math.floor(levelNum / 4));
+
+                for (let i = 0; i < gapsToAdd; i++) {
+                    const gapX = 8 + Math.floor(Math.random() * (gridWidth - 16));
+
+                    if (lightMap[platformY][gapX] === 1 || darkMap[platformY][gapX] === 1) {
+                        const whichDim = Math.random() > 0.5 ? lightMap : darkMap;
+                        const gapSize = Math.min(3, 1 + Math.floor(levelNum / 6));
+
+                        for (let g = 0; g < gapSize && (gapX + g) < gridWidth - 1; g++) {
+                            whichDim[platformY][gapX + g] = 0;
+                        }
+                    }
+                }
+            }
+
+            // PROGRESSIVE DIFFICULTY: Add height variations
+            if (levelNum > 7) {
+                const variationsToAdd = Math.min(3, Math.floor(levelNum / 5));
+
+                for (let i = 0; i < variationsToAdd; i++) {
+                    const variationX = 8 + Math.floor(Math.random() * (gridWidth - 16));
+                    const whichDim = Math.random() > 0.5 ? lightMap : darkMap;
+                    const height = 1 + Math.floor(Math.random() * 2);
+
+                    if (variationX > 5 && variationX < gridWidth - 5) {
+                        for (let x = variationX; x < variationX + 3 && x < gridWidth - 1; x++) {
+                            if (whichDim[platformY][x] === 1) {
+                                for (let h = 1; h <= height; h++) {
+                                    whichDim[platformY - h][x] = 1;
+                                }
+                                whichDim[platformY][x] = 0;
+                            }
+                        }
+                    }
+                }
+            }
+
+            gameData.lightMap = lightMap;
+            gameData.darkMap = darkMap;
+
+            // Spawn player
+            const spawnX = 2.5 * cellSize;
+            const spawnY = (platformY - 1) * cellSize;
+            gameData.player = {
+                x: spawnX,
+                y: spawnY,
+                size: 35,
+                vx: 0,
+                vy: 0
+            };
+            gameData.startPos = { x: spawnX, y: spawnY };
+
+            // Place goal
+            gameData.goal = {
+                x: (gridWidth - 3) * cellSize,
+                y: (platformY - 1) * cellSize,
+            };
+
+            gameData.grounded = false;
+            gameData.canJump = true;
+            gameData.transitionAlpha = 0;
+        }
+
+        // Input handling
+        function handleKeyDown(e) {
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' ', 'w', 'a', 'd'].includes(e.key)) {
+                e.preventDefault();
+            }
+
+            gameData.keys[e.key] = true;
+
+            if (e.key === ' ' && gameState === 'playing') {
+                dimension = dimension === 'light' ? 'dark' : 'light';
+                gameData.transitionAlpha = 1;
+
+                dimensionElement.textContent = dimension === 'light' ? 'Light' : 'Dark';
+                dimensionDot.className = dimension === 'light' ? 'dimension-dot light-dim' : 'dimension-dot dark-dim';
+            }
+        }
+
+        function handleKeyUp(e) {
+            gameData.keys[e.key] = false;
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+
+        // Game loop
+        function gameLoop() {
+            const currentMap = dimension === 'light' ? gameData.lightMap : gameData.darkMap;
+            const { cellSize, player } = gameData;
+
+            canvas.width = gameData.gridWidth * cellSize;
+            canvas.height = gameData.gridHeight * cellSize;
+
+            const bgColor = dimension === 'light' ? '#e8f4f8' : '#16213e';
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = dimension === 'light' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= gameData.gridWidth; x++) {
+                ctx.beginPath();
+                ctx.moveTo(x * cellSize, 0);
+                ctx.lineTo(x * cellSize, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= gameData.gridHeight; y++) {
+                ctx.beginPath();
+                ctx.moveTo(0, y * cellSize);
+                ctx.lineTo(canvas.width, y * cellSize);
+                ctx.stroke();
+            }
+
+            for (let y = 0; y < currentMap.length; y++) {
+                for (let x = 0; x < currentMap[y].length; x++) {
+                    const cell = currentMap[y][x];
+                    const px = x * cellSize + 1;
+                    const py = y * cellSize + 1;
+                    if (cell === 1 || cell === 3) {
+                        ctx.fillStyle = dimension === 'light' ? '#3498db' : '#8e44ad';
+                        ctx.shadowBlur = 8;
+                        ctx.shadowColor = dimension === 'light' ? '#3498db' : '#8e44ad';
+                        ctx.fillRect(px, py, cellSize - 2, cellSize - 2);
+                        if (cell === 3) {
+                            ctx.fillStyle = 'rgba(0,0,0,0.15)';
+                            ctx.fillRect(px + 4, py + 4, cellSize - 10, cellSize - 10);
+                        }
+                        ctx.shadowBlur = 0;
+                    } else if (cell === 2) {
+                        const portalPulse = Math.sin(Date.now() * 0.01) * 0.3 + 0.7;
+                        ctx.fillStyle = `rgba(255, 50, 50, ${portalPulse})`;
+                        ctx.shadowBlur = 15;
+                        ctx.shadowColor = '#ff0000';
+                        ctx.fillRect(px, py, cellSize - 2, cellSize - 2);
+
+                        ctx.fillStyle = `rgba(255, 100, 100, ${portalPulse * 0.5})`;
+                        ctx.fillRect(x * cellSize + 10, y * cellSize + 10, cellSize - 20, cellSize - 20);
+                        ctx.shadowBlur = 0;
+                    }
+                }
+            }
+
+            const pulse = Math.sin(Date.now() * 0.004) * 8;
+            ctx.fillStyle = '#ffd700';
+            ctx.shadowBlur = 20 + pulse;
+            ctx.shadowColor = '#ffd700';
+            ctx.beginPath();
+            ctx.arc(
+                gameData.goal.x + 25,
+                gameData.goal.y + 25,
+                18 + pulse / 2,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.shadowBlur = 15;
+            for (let i = 0; i < 4; i++) {
+                const angle = (Date.now() * 0.003) + (i * Math.PI / 2);
+                const x1 = gameData.goal.x + 25 + Math.cos(angle) * 8;
+                const y1 = gameData.goal.y + 25 + Math.sin(angle) * 8;
+                const x2 = gameData.goal.x + 25 + Math.cos(angle) * 25;
+                const y2 = gameData.goal.y + 25 + Math.sin(angle) * 25;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+            ctx.shadowBlur = 0;
+
+            const gravity = 0.6;
+            const moveSpeed = 4.5;
+            const jumpPower = -13;
+            const friction = 0.85;
+
+            player.vy += gravity;
+
+            if (gameData.keys['ArrowLeft'] || gameData.keys['a']) {
+                player.vx = -moveSpeed;
+            } else if (gameData.keys['ArrowRight'] || gameData.keys['d']) {
+                player.vx = moveSpeed;
+            } else {
+                player.vx *= friction;
+            }
+
+            if ((gameData.keys['ArrowUp'] || gameData.keys['w']) && gameData.grounded && gameData.canJump) {
+                player.vy = jumpPower;
+                gameData.canJump = false;
+            }
+
+            if (!gameData.keys['ArrowUp'] && !gameData.keys['w']) {
+                gameData.canJump = true;
+            }
+
+            player.vx = Math.max(-8, Math.min(8, player.vx));
+            player.vy = Math.max(-15, Math.min(15, player.vy));
+
+            player.x += player.vx;
+            player.y += player.vy;
+
+            const isColliding = (px, py) => {
+                const gridX = Math.floor(px / cellSize);
+                const gridY = Math.floor(py / cellSize);
+                if (gridY < 0 || gridY >= currentMap.length || gridX < 0 || gridX >= currentMap[0].length) {
+                    return true;
+                }
+                return currentMap[gridY][gridX] === 1 || currentMap[gridY][gridX] === 3;
+            };
+
+            const isTouchingPortal = (px, py) => {
+                const gridX = Math.floor(px / cellSize);
+                const gridY = Math.floor(py / cellSize);
+                if (gridY < 0 || gridY >= currentMap.length || gridX < 0 || gridX >= currentMap[0].length) {
+                    return false;
+                }
+                return currentMap[gridY][gridX] === 2;
+            };
+
+            if (isTouchingPortal(player.x + player.size / 2, player.y + player.size) ||
+                isTouchingPortal(player.x, player.y + player.size / 2) ||
+                isTouchingPortal(player.x + player.size, player.y + player.size / 2)) {
+                resetToStart();
+            }
+
+            gameData.grounded = false;
+            const feetY = player.y + player.size;
+            if (isColliding(player.x + 5, feetY + 1) || isColliding(player.x + player.size - 5, feetY + 1)) {
+                gameData.grounded = true;
+                player.y = Math.floor(feetY / cellSize) * cellSize - player.size;
+                player.vy = 0;
+            }
+
+            if (isColliding(player.x + player.size / 2, player.y)) {
+                player.y = Math.ceil(player.y / cellSize) * cellSize;
+                player.vy = 0;
+            }
+
+            if (isColliding(player.x, player.y + player.size / 2) ||
+                isColliding(player.x, player.y + player.size - 5)) {
+                player.x = Math.ceil(player.x / cellSize) * cellSize;
+                player.vx = 0;
+            }
+            if (isColliding(player.x + player.size, player.y + player.size / 2) ||
+                isColliding(player.x + player.size, player.y + player.size - 5)) {
+                player.x = Math.floor((player.x + player.size) / cellSize) * cellSize - player.size;
+                player.vx = 0;
+            }
+
+            ctx.fillStyle = dimension === 'light' ? '#e74c3c' : '#1abc9c';
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = dimension === 'light' ? '#e74c3c' : '#1abc9c';
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+
+            ctx.fillStyle = dimension === 'light' ? '#fff' : '#000';
+            ctx.shadowBlur = 0;
+            ctx.fillRect(player.x + player.size - 12, player.y + 8, 6, 6);
+            ctx.shadowBlur = 0;
+
+            if (gameData.transitionAlpha > 0) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${gameData.transitionAlpha})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                gameData.transitionAlpha -= 0.08;
+            }
+
+            const distToGoal = Math.sqrt(
+                Math.pow(player.x + player.size / 2 - gameData.goal.x - 25, 2) +
+                Math.pow(player.y + player.size / 2 - gameData.goal.y - 25, 2)
+            );
+
+            if (distToGoal < 40) {
+                level++;
+                levelElement.textContent = level;
+                dimension = 'light';
+                dimensionElement.textContent = 'Light';
+                dimensionDot.className = 'dimension-dot light-dim';
+                generateLevel(level);
+            }
+
+            if (gameState === 'playing') {
+                animationFrameId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function resetToStart() {
+            gameData.player.x = gameData.startPos.x;
+            gameData.player.y = gameData.startPos.y;
+            gameData.player.vx = 0;
+            gameData.player.vy = 0;
+            dimension = 'light';
+            dimensionElement.textContent = 'Light';
+            dimensionDot.className = 'dimension-dot light-dim';
+            gameData.transitionAlpha = 0.8;
+        }
+
+        function startGame() {
+            level = 1;
+            dimension = 'light';
+            levelElement.textContent = level;
+            dimensionElement.textContent = 'Light';
+            dimensionDot.className = 'dimension-dot light-dim';
+
+            generateLevel(1);
+            gameState = 'playing';
+            menuOverlay.style.display = 'none';
+            resetButton.style.display = 'flex';
+
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function resetLevel() {
+            resetToStart();
+        }
+
+        startButton.addEventListener('click', startGame);
+        resetButton.addEventListener('click', resetLevel);
+
+        generateLevel(1);
+    </script>
+</body>
+</html>

@@ -1,0 +1,443 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rainfall Effect</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: linear-gradient(to bottom, #2c3e50 0%, #34495e 50%, #3d566e 100%);
+            font-family: 'Arial', sans-serif;
+        }
+
+        #canvas {
+            display: block;
+            background: linear-gradient(to bottom, #2c3e50 0%, #34495e 50%, #3d566e 100%);
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            color: white;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+            .control-group label {
+                display: block;
+                margin-bottom: 5px;
+                font-weight: bold;
+                font-size: 14px;
+            }
+
+            .control-group input[type="range"] {
+                width: 200px;
+            }
+
+            .control-group span {
+                display: inline-block;
+                width: 60px;
+                text-align: right;
+                margin-left: 10px;
+            }
+
+        button {
+            background: rgba(52, 152, 219, 0.8);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+
+            button:hover {
+                background: rgba(41, 128, 185, 0.9);
+            }
+
+            button.active {
+                background: rgba(46, 204, 113, 0.8);
+            }
+
+        .info {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            font-size: 14px;
+            color: white;
+        }
+        .back-to-main {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 9999;
+            padding: 10px 14px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            color: rgba(15, 23, 42, 0.92);
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(15, 23, 42, 0.18);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+        }
+
+            .back-to-main:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 14px 30px rgba(0,0,0,0.14);
+            }
+
+    </style>
+</head>
+<body>
+    <a class="back-to-main" href="../index.html">← Back to Main</a>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Intensity: <span id="intensityValue">Medium</span></label>
+            <input type="range" id="intensity" min="1" max="3" step="1" value="2">
+        </div>
+        <div class="control-group">
+            <label>Wind: <span id="windValue">0</span></label>
+            <input type="range" id="wind" min="-5" max="5" step="0.5" value="0">
+        </div>
+        <div class="control-group">
+            <label>Drop Length: <span id="lengthValue">20</span></label>
+            <input type="range" id="length" min="10" max="40" step="5" value="20">
+        </div>
+        <button id="toggleThunder">Thunder: OFF</button>
+    </div>
+
+    <div class="info">
+        <div>🌧️ Rainfall Simulation</div>
+        <div id="dropCount">Drops: 0</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let rainIntensity = 2;
+        let windSpeed = 0;
+        let dropLength = 20;
+        let thunderEnabled = false;
+
+        class Raindrop {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height - canvas.height;
+                this.speed = Math.random() * 5 + 15;
+                this.length = dropLength + Math.random() * 10;
+                this.opacity = Math.random() * 0.3 + 0.5;
+                this.thickness = Math.random() * 1.5 + 0.5;
+            }
+
+            update() {
+                this.y += this.speed;
+                this.x += windSpeed;
+
+                if (this.y > canvas.height) {
+                    this.createSplash();
+                    this.reset();
+                }
+
+                if (this.x < -50 || this.x > canvas.width + 50) {
+                    this.reset();
+                }
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = -50;
+                this.speed = Math.random() * 5 + 15;
+                this.length = dropLength + Math.random() * 10;
+                this.opacity = Math.random() * 0.3 + 0.5;
+            }
+
+            createSplash() {
+                const splashCount = Math.floor(Math.random() * 3) + 3;
+                for (let i = 0; i < splashCount; i++) {
+                    splashes.push(new Splash(this.x, canvas.height));
+                }
+            }
+
+            draw() {
+                ctx.strokeStyle = `rgba(174, 194, 224, ${this.opacity})`;
+                ctx.lineWidth = this.thickness;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x - windSpeed * 0.5, this.y - this.length);
+                ctx.stroke();
+            }
+        }
+
+        class Splash {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 4;
+                this.vy = -(Math.random() * 3 + 2);
+                this.life = 1;
+                this.decay = Math.random() * 0.02 + 0.02;
+                this.size = Math.random() * 2 + 1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2;
+                this.life -= this.decay;
+            }
+
+            draw() {
+                if (this.life > 0) {
+                    ctx.fillStyle = `rgba(174, 194, 224, ${this.life * 0.6})`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            isDead() {
+                return this.life <= 0;
+            }
+        }
+
+        class Ripple {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.radius = 0;
+                this.maxRadius = Math.random() * 20 + 20;
+                this.life = 1;
+                this.speed = Math.random() * 1.5 + 1;
+            }
+
+            update() {
+                this.radius += this.speed;
+                this.life = 1 - (this.radius / this.maxRadius);
+            }
+
+            draw() {
+                if (this.life > 0) {
+                    ctx.strokeStyle = `rgba(174, 194, 224, ${this.life * 0.3})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+
+            isDead() {
+                return this.radius >= this.maxRadius;
+            }
+        }
+
+        class Lightning {
+            constructor() {
+                this.segments = [];
+                this.life = 1;
+                this.decay = 0.1;
+                this.generateBolt();
+            }
+
+            generateBolt() {
+                const startX = Math.random() * canvas.width;
+                const startY = 0;
+                const endX = startX + (Math.random() - 0.5) * 200;
+                const endY = canvas.height * 0.6;
+
+                this.segments.push({ x: startX, y: startY });
+
+                let currentX = startX;
+                let currentY = startY;
+                const steps = 20;
+
+                for (let i = 1; i < steps; i++) {
+                    const progress = i / steps;
+                    currentX = startX + (endX - startX) * progress + (Math.random() - 0.5) * 50;
+                    currentY = startY + (endY - startY) * progress;
+                    this.segments.push({ x: currentX, y: currentY });
+                }
+            }
+
+            update() {
+                this.life -= this.decay;
+            }
+
+            draw() {
+                if (this.life > 0) {
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${this.life})`;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(this.segments[0].x, this.segments[0].y);
+
+                    for (let i = 1; i < this.segments.length; i++) {
+                        ctx.lineTo(this.segments[i].x, this.segments[i].y);
+                    }
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+
+                    // Branches
+                    ctx.lineWidth = 1.5;
+                    for (let i = 5; i < this.segments.length - 5; i += 7) {
+                        if (Math.random() > 0.6) {
+                            ctx.beginPath();
+                            ctx.moveTo(this.segments[i].x, this.segments[i].y);
+                            const branchX = this.segments[i].x + (Math.random() - 0.5) * 100;
+                            const branchY = this.segments[i].y + Math.random() * 50;
+                            ctx.lineTo(branchX, branchY);
+                            ctx.stroke();
+                        }
+                    }
+                }
+            }
+
+            isDead() {
+                return this.life <= 0;
+            }
+        }
+
+        let raindrops = [];
+        let splashes = [];
+        let ripples = [];
+        let lightnings = [];
+        let thunderTimer = 0;
+
+        function getDropCount() {
+            switch (rainIntensity) {
+                case 1: return 100;
+                case 2: return 300;
+                case 3: return 600;
+                default: return 300;
+            }
+        }
+
+        function initRain() {
+            raindrops = [];
+            const count = getDropCount();
+            for (let i = 0; i < count; i++) {
+                raindrops.push(new Raindrop());
+            }
+        }
+
+        function createThunder() {
+            if (thunderEnabled && Math.random() > 0.98) {
+                lightnings.push(new Lightning());
+
+                // Flash effect
+                canvas.style.filter = 'brightness(1.5)';
+                setTimeout(() => {
+                    canvas.style.filter = 'brightness(1)';
+                }, 100);
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(44, 62, 80, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Update and draw raindrops
+            raindrops.forEach(drop => {
+                drop.update();
+                drop.draw();
+            });
+
+            // Update and draw splashes
+            splashes = splashes.filter(splash => {
+                splash.update();
+                splash.draw();
+                return !splash.isDead();
+            });
+
+            // Update and draw ripples
+            ripples = ripples.filter(ripple => {
+                ripple.update();
+                ripple.draw();
+                return !ripple.isDead();
+            });
+
+            // Update and draw lightning
+            lightnings = lightnings.filter(lightning => {
+                lightning.update();
+                lightning.draw();
+                return !lightning.isDead();
+            });
+
+            // Occasionally create ripples
+            if (Math.random() > 0.97 && ripples.length < 10) {
+                ripples.push(new Ripple(Math.random() * canvas.width, canvas.height - 10));
+            }
+
+            // Thunder
+            createThunder();
+
+            document.getElementById('dropCount').textContent = `Drops: ${raindrops.length}`;
+
+            requestAnimationFrame(animate);
+        }
+
+        document.getElementById('intensity').addEventListener('input', (e) => {
+            rainIntensity = parseInt(e.target.value);
+            const labels = ['Light', 'Medium', 'Heavy'];
+            document.getElementById('intensityValue').textContent = labels[rainIntensity - 1];
+            initRain();
+        });
+
+        document.getElementById('wind').addEventListener('input', (e) => {
+            windSpeed = parseFloat(e.target.value);
+            document.getElementById('windValue').textContent = windSpeed.toFixed(1);
+        });
+
+        document.getElementById('length').addEventListener('input', (e) => {
+            dropLength = parseInt(e.target.value);
+            document.getElementById('lengthValue').textContent = dropLength;
+        });
+
+        document.getElementById('toggleThunder').addEventListener('click', (e) => {
+            thunderEnabled = !thunderEnabled;
+            e.target.textContent = thunderEnabled ? 'Thunder: ON' : 'Thunder: OFF';
+            e.target.classList.toggle('active');
+        });
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        initRain();
+        animate();
+    </script>
+</body>
+</html>
